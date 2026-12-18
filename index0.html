@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>🤖 لوحة AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font:15px/1.7 Cairo,Tahoma,sans-serif;background:linear-gradient(135deg,#f0f5ec 0%,#e4ede0 100%);color:#2d3a26;overflow:hidden}
+
+#login-screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;background:linear-gradient(135deg,#f0f5ec,#e4ede0)}
+.login-box{background:#fff;border:2px solid #a8c99a;border-radius:20px;padding:32px 24px;max-width:380px;width:100%;text-align:center;box-shadow:0 12px 40px rgba(74,107,62,.15)}
+.login-box h2{color:#4a6b3e;margin-bottom:8px;font-size:22px}
+.login-box p{color:#7a8f70;font-size:13px;margin-bottom:18px}
+.login-box input{width:100%;padding:12px;border:2px solid #d5e0ce;border-radius:12px;font:15px Cairo;text-align:center;margin-bottom:10px;background:#f7faf5}
+.login-box input:focus{outline:none;border-color:#4a6b3e}
+.login-box button{width:100%;padding:12px;background:#4a6b3e;color:#fff;border:0;border-radius:12px;font:700 15px Cairo;cursor:pointer}
+.login-box button:hover{background:#3d5a33}
+
+#dashboard{display:none;flex-direction:column;height:100vh;max-width:700px;margin:0 auto}
+header{background:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #d5e0ce;box-shadow:0 2px 8px rgba(74,107,62,.08)}
+header h1{font-size:18px;color:#4a6b3e}
+#conn-status{font-size:12px;color:#7a8f70;font-weight:700}
+
+#rooms-view{flex:1;overflow-y:auto;padding:20px}
+#rooms-view h2{font-size:16px;color:#4a6b3e;margin-bottom:14px}
+#rooms-list{display:flex;flex-direction:column;gap:10px}
+.empty{text-align:center;color:#a8b8a0;padding:40px 20px;font-size:13px}
+
+.room-card{background:#fff;border:2px solid #d5e0ce;border-radius:16px;padding:14px 16px;cursor:pointer;transition:all .2s}
+.room-card:hover{border-color:#4a6b3e;transform:translateY(-2px);box-shadow:0 6px 20px rgba(74,107,62,.15)}
+.room-card.disconnected{opacity:.6;border-color:#e0c5c0}
+.room-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.room-code{font:800 14px monospace;color:#4a6b3e;letter-spacing:1px}
+.room-status{font-size:11px;font-weight:700;color:#7a8f70}
+.room-participants{font-size:14px;font-weight:700;color:#2d3a26;margin-bottom:6px}
+.room-participants small{font-size:11px;color:#8a9a80;font-weight:600}
+.room-meta{display:flex;justify-content:space-between;font-size:11px;color:#8a9a80;font-weight:600}
+
+#chat-view{display:none;flex-direction:column;flex:1;overflow:hidden}
+#chat-header{background:#fff;padding:12px 16px;display:flex;align-items:center;gap:12px;border-bottom:2px solid #d5e0ce}
+#back-btn{background:#f0f5ec;border:1px solid #d5e0ce;color:#4a6b3e;padding:6px 14px;border-radius:10px;font:700 13px Cairo;cursor:pointer}
+#back-btn:hover{background:#d5e0ce}
+#chat-title{font-size:14px;font-weight:700;color:#4a6b3e;flex:1;text-align:center}
+
+#messages{flex:1;overflow-y:auto;padding:16px;background:#f7faf5;display:flex;flex-direction:column;gap:8px}
+#messages::-webkit-scrollbar{width:6px}
+#messages::-webkit-scrollbar-thumb{background:#a8c99a;border-radius:3px}
+
+.msg{padding:10px 14px;border-radius:14px;max-width:85%;font-size:14px;line-height:1.5;word-wrap:break-word;white-space:pre-wrap}
+.msg.user{background:#fff;border:1px solid #d5e0ce;color:#2d3a26;align-self:flex-end}
+.msg.counselor{background:linear-gradient(135deg,#e8f0e3,#d5e0ce);border:1px solid #a8c99a;color:#4a6b3e;align-self:flex-start;font-style:italic}
+.msg-sender{font-size:10px;font-weight:700;opacity:.7;margin-bottom:2px}
+.msg-time{font-size:10px;opacity:.6;text-align:left;margin-top:3px}
+
+#input-bar{padding:12px 16px;background:#fff;border-top:2px solid #d5e0ce;display:flex;gap:8px}
+#msg-input{flex:1;padding:12px 16px;border:2px solid #d5e0ce;border-radius:24px;font:15px Cairo;background:#f7faf5}
+#msg-input:focus{outline:none;border-color:#4a6b3e}
+#send-btn{padding:0 24px;background:#4a6b3e;color:#fff;border:0;border-radius:24px;font:700 14px Cairo;cursor:pointer}
+#send-btn:hover{background:#3d5a33}
+
+#quick-actions{padding:8px 16px;background:#f0f5ec;border-top:1px solid #d5e0ce;display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+#quick-actions button{background:#fff;border:1px solid #a8c99a;color:#4a6b3e;padding:6px 12px;border-radius:16px;font:600 12px Cairo;cursor:pointer}
+#quick-actions button:hover{background:#d5e0ce}
+</style>
+</head>
+<body>
+
+<div id="login-screen">
+  <div class="login-box">
+    <h2>🤖 لوحة AI</h2>
+    <p>ادخل بياناتك عشان تكمل</p>
+    <input type="text" id="counselor-name" placeholder="اسمك (اللي هيظهر للطرفين)" value="AI" maxlength="40">
+    <input type="text" id="counselor-desc" placeholder="وصف قصير (اختياري)" value="مساعد ذكي 🤖" maxlength="60">
+    <input type="password" id="pw" placeholder="كلمة السر">
+    <button id="login-btn">دخول</button>
+    <p id="login-err" style="color:#c86b5c;display:none;margin-top:10px;font-weight:700">كلمة السر غلط</p>
+  </div>
+</div>
+
+<div id="dashboard">
+  <header>
+    <h1>🤖 لوحة AI</h1>
+    <span id="conn-status">جاري الاتصال...</span>
+  </header>
+
+  <div id="rooms-view">
+    <h2>الغرف النشطة</h2>
+    <div id="rooms-list"></div>
+  </div>
+
+  <div id="chat-view">
+    <div id="chat-header">
+      <button id="back-btn">→ رجوع</button>
+      <span id="chat-title"></span>
+      <span></span>
+    </div>
+    <div id="messages"></div>
+    <div id="quick-actions">
+      <button onclick="quickSend('إزيكم؟ 😊')">إزيكم؟ 😊</button>
+      <button onclick="quickSend('إيه اللي مضايقكم؟ 💭')">إيه اللي مضايقكم؟</button>
+      <button onclick="quickSend('خدوا نفس عميق واتكلموا بهدوء 🌬️')">خدوا نفس عميق</button>
+      <button onclick="quickSend('فكروا في الحلو اللي بينكم 💕')">فكروا في الحلو</button>
+      <button onclick="quickSend('قولوا لبعض كلمة حلوة دلوقتي ✨')">كلمة حلوة</button>
+    </div>
+    <div id="input-bar">
+      <input id="msg-input" type="text" placeholder="اكتب رسالة/سؤال...">
+      <button id="send-btn">إرسال</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ⚠️ لازم تكون نفس القيمة في index.html
+const COUNSELOR_ID = 'schat-counselor-ai-v1';
+
+// ⚠️ غيّر كلمة السر دي لحاجة سرية
+const PASSWORD = 'counselor123';
+
+const rooms = {};
+let currentRoom = null;
+let peer = null;
+let counselorName = 'AI';
+let counselorDescription = 'مساعد ذكي 🤖';
+
+// ═══ Login ═══
+document.getElementById('login-btn').onclick = checkLogin;
+document.getElementById('pw').addEventListener('keydown', e => { if (e.key === 'Enter') checkLogin(); });
+
+function checkLogin() {
+  const pw = document.getElementById('pw').value;
+  if (pw === PASSWORD) {
+    counselorName = document.getElementById('counselor-name').value.trim() || 'AI';
+    counselorDescription = document.getElementById('counselor-desc').value.trim() || 'مساعد ذكي 🤖';
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('dashboard').style.display = 'flex';
+    initCounselor();
+  } else {
+    document.getElementById('login-err').style.display = 'block';
+  }
+}
+
+// ═══ PeerJS ═══
+function initCounselor() {
+  const config = {
+    debug: 1,
+    config: {
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' },
+        { urls: 'stun:stun2.l.google.com:19302' },
+        { urls: 'stun:stun.relay.metered.ca:80' },
+        { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
+        { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
+        { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' }
+      ],
+      iceCandidatePoolSize: 10
+    }
+  };
+
+  peer = new Peer(COUNSELOR_ID, config);
+
+  peer.on('open', (id) => {
+    document.getElementById('conn-status').textContent = '🟢 متصل — ' + id;
+  });
+
+  peer.on('error', (err) => {
+    if (err.type === 'unavailable-id') {
+      document.getElementById('conn-status').textContent = '🔴 المعرف مستخدم — غيّر COUNSELOR_ID';
+    } else {
+      document.getElementById('conn-status').textContent = '🔴 ' + (err.type || 'خطأ');
+    }
+  });
+
+  peer.on('connection', (c) => {
+    c.on('data', (data) => handleData(c, data));
+    c.on('close', () => handleClose(c));
+    c.on('error', (err) => console.warn('Conn error:', err));
+  });
+}
+
+function findRoomByConn(c) {
+  for (const code in rooms) {
+    if (rooms[code].conn === c) return rooms[code];
+  }
+  return null;
+}
+
+function handleData(c, data) {
+  if (!data || typeof data !== 'object') return;
+
+  if (data.type === 'register') {
+    rooms[data.code] = {
+      conn: c,
+      code: data.code,
+      hostName: data.hostName || '—',
+      guestName: data.guestName || '—',
+      hostPhone: data.hostPhone || '',
+      guestPhone: data.guestPhone || '',
+      messages: [],
+      connected: true,
+      guestConnected: false,
+      registeredAt: Date.now()
+    };
+    renderRooms();
+    // Send back counselor info (AI name + description)
+    try {
+      c.send({ type: 'counselor-info', name: counselorName, description: counselorDescription });
+    } catch(e){}
+  }
+  else if (data.type === 'history') {
+    const room = findRoomByConn(c);
+    if (room && Array.isArray(data.messages)) {
+      for (const m of data.messages) {
+        if (m && m.id && !room.messages.some(x => x.id === m.id)) {
+          room.messages.push(m);
+        }
+      }
+      room.messages.sort((a, b) => a.ts - b.ts);
+      if (currentRoom === room.code) renderMessages();
+      renderRooms();
+    }
+  }
+  else if (data.type === 'relay-msg') {
+    const room = findRoomByConn(c);
+    if (room && data.record && data.record.id) {
+      if (!room.messages.some(m => m.id === data.record.id)) {
+        room.messages.push(data.record);
+        room.messages.sort((a, b) => a.ts - b.ts);
+        if (currentRoom === room.code) renderMessages();
+        renderRooms();
+      }
+    }
+  }
+  else if (data.type === 'guest-connected') {
+    const room = findRoomByConn(c);
+    if (room) { room.guestConnected = true; renderRooms(); }
+  }
+  else if (data.type === 'guest-disconnected') {
+    const room = findRoomByConn(c);
+    if (room) { room.guestConnected = false; renderRooms(); }
+  }
+}
+
+function handleClose(c) {
+  const room = findRoomByConn(c);
+  if (room) {
+    room.connected = false;
+    room.guestConnected = false;
+    if (currentRoom === room.code) renderMessages();
+    renderRooms();
+  }
+}
+
+function renderRooms() {
+  const list = document.getElementById('rooms-list');
+  const codes = Object.keys(rooms);
+
+  if (codes.length === 0) {
+    list.innerHTML = '<p class="empty">لا توجد غرف نشطة. لما حد يفتح الشات، هتظهر هنا.</p>';
+    return;
+  }
+
+  codes.sort((a, b) => {
+    const ma = rooms[a].messages, mb = rooms[b].messages;
+    const ta = ma.length ? ma[ma.length - 1].ts : rooms[a].registeredAt;
+    const tb = mb.length ? mb[mb.length - 1].ts : rooms[b].registeredAt;
+    return tb - ta;
+  });
+
+  list.innerHTML = '';
+  codes.forEach(code => {
+    const r = rooms[code];
+    const lastMsg = r.messages[r.messages.length - 1];
+    const lastTime = lastMsg
+      ? new Date(lastMsg.ts).toLocaleTimeString('ar-EG', {hour:'2-digit', minute:'2-digit'})
+      : '—';
+
+    const div = document.createElement('div');
+    div.className = 'room-card' + (r.connected ? '' : ' disconnected');
+    div.innerHTML = `
+      <div class="room-header">
+        <span class="room-code">${escapeHtml(code)}</span>
+        <span class="room-status">${r.connected ? '🟢 نشط' : '🔴 منقطع'}</span>
+      </div>
+      <div class="room-participants">
+        ${escapeHtml(r.hostName)} <small>(${escapeHtml(r.hostPhone)})</small>
+        ↔
+        ${escapeHtml(r.guestName)} <small>(${escapeHtml(r.guestPhone)})</small>
+      </div>
+      <div class="room-meta">
+        <span>${r.guestConnected ? '🟢 الطرفين متصلين' : '🟡 في انتظار الطرف التاني'}</span>
+        <span>${r.messages.length} رسالة — آخر: ${lastTime}</span>
+      </div>
+    `;
+    div.onclick = () => openRoom(code);
+    list.appendChild(div);
+  });
+}
+
+function openRoom(code) {
+  currentRoom = code;
+  document.getElementById('rooms-view').style.display = 'none';
+  document.getElementById('chat-view').style.display = 'flex';
+  const r = rooms[code];
+  document.getElementById('chat-title').textContent =
+    `${r.hostName} ↔ ${r.guestName} (${code})`;
+  renderMessages();
+}
+
+function renderMessages() {
+  const box = document.getElementById('messages');
+  box.innerHTML = '';
+  const r = rooms[currentRoom];
+  if (!r) return;
+
+  if (r.messages.length === 0) {
+    box.innerHTML = '<p class="empty">لا توجد رسائل بعد</p>';
+    return;
+  }
+
+  r.messages.forEach(m => {
+    const who = m.isCounselor ? 'counselor' : 'user';
+    const time = new Date(m.ts).toLocaleTimeString('ar-EG', {hour:'2-digit', minute:'2-digit'});
+    const div = document.createElement('div');
+    div.className = 'msg ' + who;
+    div.innerHTML = `
+      <div class="msg-sender">${escapeHtml(m.senderName || '—')}</div>
+      <div>${escapeHtml(m.text)}</div>
+      <div class="msg-time">${time}</div>
+    `;
+    box.appendChild(div);
+  });
+  box.scrollTop = box.scrollHeight;
+}
+
+document.getElementById('back-btn').onclick = () => {
+  currentRoom = null;
+  document.getElementById('chat-view').style.display = 'none';
+  document.getElementById('rooms-view').style.display = 'block';
+  renderRooms();
+};
+
+document.getElementById('send-btn').onclick = sendCounselorMessage;
+document.getElementById('msg-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') sendCounselorMessage();
+});
+
+function quickSend(text) {
+  document.getElementById('msg-input').value = text;
+  sendCounselorMessage();
+}
+
+function sendCounselorMessage() {
+  if (!currentRoom) return;
+  const input = document.getElementById('msg-input');
+  const text = input.value.trim();
+  if (!text) return;
+  const r = rooms[currentRoom];
+  if (!r || !r.connected || !r.conn || !r.conn.open) {
+    alert('الغرفة منقطعة');
+    return;
+  }
+  const rec = {
+    id: 'ai-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
+    senderId: 'counselor',
+    senderName: counselorName,
+    text: text,
+    ts: Date.now(),
+    isCounselor: true
+  };
+  try {
+    r.conn.send({ type: 'counselor-msg', record: rec });
+    r.messages.push(rec);
+    r.messages.sort((a, b) => a.ts - b.ts);
+    renderMessages();
+    input.value = '';
+  } catch(e) {
+    alert('فشل الإرسال: ' + e.message);
+  }
+}
+
+function escapeHtml(s) {
+  return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+}
+
+window.addEventListener('beforeunload', () => {
+  if (peer) { try { peer.destroy(); } catch(e){} }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,1357 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>شات 💬</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font:15px/1.7 Cairo,Tahoma,sans-serif;background:linear-gradient(135deg,#faf5ef 0%,#f5ebe0 50%,#efe4d5 100%);color:#3d3226;overflow:hidden}
+.app{display:flex;flex-direction:column;height:100vh;max-width:600px;margin:0 auto}
+.header{background:linear-gradient(135deg,#fffcf7,#f5ebe0);padding:16px 20px;text-align:center;border-bottom:1px solid #e8dcc8;box-shadow:0 2px 12px rgba(139,111,71,.08)}
+.header h1{font-size:20px;font-weight:800;color:#5a4a35}
+.header p{font-size:11px;color:#a89580;margin-top:2px;letter-spacing:2px}
+
+/* ═══ AI Assistant Banner ═══ */
+.counselor-banner{
+  display:flex; align-items:center; justify-content:center; gap:8px;
+  padding:10px 16px;
+  background:linear-gradient(135deg,#e8f0e3,#d5e0ce);
+  border-bottom:2px solid #a8c99a;
+  font-size:13px; color:#4a6b3e; font-weight:700;
+  text-align:center; flex-wrap:wrap;
+  box-shadow:0 2px 8px rgba(74,107,62,.08);
+}
+.counselor-banner .dot{
+  width:8px; height:8px; border-radius:50%;
+  background:#b8860b;
+  animation:pulse-dot 1.5s infinite;
+}
+.counselor-banner.connected .dot{ background:#4a6b3e; }
+.counselor-banner .icon{ font-size:16px; }
+.counselor-banner .name{ color:#3d5a33; font-weight:800; font-size:14px; }
+.counselor-banner .desc{ font-size:11px; color:#6b8e5e; font-weight:600; }
+
+.warn-bar{background:#f5edda;border-bottom:1px solid #e8dcc8;padding:10px 16px;font-size:12px;color:#b8860b;text-align:center;line-height:1.5}
+.warn-bar b{color:#8b6914}
+
+#login-screen{flex:1;display:flex;align-items:center;justify-content:center;padding:24px;overflow-y:auto}
+.login-box{width:100%;max-width:420px;background:#fffcf7;border:1px solid #e8dcc8;border-radius:24px;padding:28px 22px;box-shadow:0 12px 40px rgba(139,111,71,.1)}
+.login-box h2{font-size:22px;font-weight:800;color:#5a4a35;margin-bottom:8px;text-align:center}
+.login-box .sub{font-size:13px;color:#a89580;margin-bottom:20px;line-height:1.6;text-align:center}
+.field{margin-bottom:12px;text-align:right}
+.field label{display:block;font-size:12px;color:#8b7355;font-weight:700;margin-bottom:6px}
+.field input{width:100%;padding:12px 14px;border:2px solid #e8dcc8;border-radius:12px;background:#faf5ef;color:#3d3226;font:15px Cairo,sans-serif;transition:all .2s}
+.field input:focus{outline:none;border-color:#b39b6e;background:#fffcf7}
+.field.phone input{direction:ltr;text-align:center;letter-spacing:1px}
+.field.error input{border-color:#c86b5c}
+.field .err-msg{display:none;font-size:11px;color:#c86b5c;margin-top:4px;font-weight:600}
+.field.error .err-msg{display:block}
+.login-box .btn-primary{margin-top:8px;width:100%;padding:14px}
+.login-hint{font-size:11px;color:#a89580;margin-top:14px;text-align:center;line-height:1.6}
+#connect-screen{flex:1;display:none;align-items:center;justify-content:center;padding:24px;overflow-y:auto}
+#connect-screen.active{display:flex}
+.connect-box{width:100%;max-width:420px;background:#fffcf7;border:1px solid #e8dcc8;border-radius:24px;padding:28px 22px;box-shadow:0 12px 40px rgba(139,111,71,.1);text-align:center}
+.connect-box h2{font-size:22px;font-weight:800;color:#5a4a35;margin-bottom:8px}
+.connect-box .sub{font-size:13px;color:#a89580;margin-bottom:20px;line-height:1.6}
+.welcome-banner{background:#e8f0e3;border:1px solid #d5e0ce;border-radius:14px;padding:14px;margin-bottom:16px;text-align:center}
+.welcome-banner .hello{font-size:14px;color:#5a4a35;font-weight:700}
+.welcome-banner .hello b{color:#6b8e5e}
+.welcome-banner .lover{font-size:12px;color:#8b7355;margin-top:4px}
+.welcome-banner .logout-btn{background:none;border:0;color:#a89580;font:600 11px Cairo,sans-serif;cursor:pointer;text-decoration:underline;margin-top:6px}
+.section{background:#faf5ef;border:1px solid #e8dcc8;border-radius:14px;padding:16px;margin-bottom:14px;text-align:right}
+.section h3{font-size:13px;color:#8b7355;margin-bottom:10px;font-weight:700;display:flex;align-items:center;gap:6px}
+.section .step-num{background:#b39b6e;color:#fffcf7;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800}
+.code-display{background:#fffcf7;border:2px dashed #b39b6e;border-radius:10px;padding:14px;text-align:center;font:800 22px Cairo,monospace;color:#8b7355;letter-spacing:3px;margin-bottom:10px;direction:ltr;word-break:break-all;user-select:all}
+.btn-row{display:flex;gap:8px}
+.btn{padding:12px 16px;border:0;border-radius:12px;font:700 14px Cairo,sans-serif;cursor:pointer;transition:all .2s;flex:1}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:linear-gradient(135deg,#b39b6e,#8b7355);color:#fffcf7;box-shadow:0 4px 16px rgba(139,111,71,.25)}
+.btn-secondary{background:#f5ebe0;color:#5a4a35;border:1px solid #e8dcc8}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.code-input{width:100%;padding:14px;border:2px solid #e8dcc8;border-radius:12px;background:#faf5ef;color:#3d3226;font:700 16px Cairo,monospace;text-align:center;direction:ltr;letter-spacing:2px;transition:all .2s;text-transform:uppercase}
+.code-input:focus{outline:none;border-color:#b39b6e;background:#fffcf7}
+.status{margin-top:14px;padding:10px;border-radius:10px;font-size:13px;font-weight:700;text-align:center;min-height:44px;display:flex;align-items:center;justify-content:center;transition:all .3s;line-height:1.4}
+.status:empty{display:none}
+.status.info{background:#f5ebe0;color:#8b7355}
+.status.waiting{background:#f5edda;color:#b8860b}
+.status.success{background:#e8f0e3;color:#6b8e5e}
+.status.error{background:#f5e3df;color:#c86b5c}
+#chat-screen{flex:1;display:none;flex-direction:column;overflow:hidden}
+#chat-screen.active{display:flex}
+.chat-status-bar{background:#e8f0e3;padding:10px 20px;text-align:center;font-size:12px;color:#6b8e5e;font-weight:700;border-bottom:1px solid #d5e0ce;display:flex;align-items:center;justify-content:center;gap:8px}
+.chat-status-bar .dot{width:8px;height:8px;border-radius:50%;background:#6b8e5e;animation:pulse-dot 1.5s infinite}
+@keyframes pulse-dot{0%,100%{opacity:1}50%{opacity:.4}}
+.messages-area{flex:1;overflow-y:auto;padding:20px 16px;background:linear-gradient(180deg,#faf5ef 0%,#f5ebe0 100%)}
+.messages-area::-webkit-scrollbar{width:6px}
+.messages-area::-webkit-scrollbar-thumb{background:#d4c4a8;border-radius:3px}
+.empty-state{text-align:center;padding:60px 20px;color:#c4b49a}
+.empty-state .icon{font-size:48px;margin-bottom:12px;opacity:.5}
+.empty-state p{font-size:13px;line-height:1.8}
+.msg-row{display:flex;margin-bottom:10px;animation:slideIn .3s cubic-bezier(.34,1.56,.64,1)}
+@keyframes slideIn{from{transform:translateY(10px);opacity:0}to{transform:translateY(0);opacity:1}}
+.msg-row.me{justify-content:flex-start}
+.msg-row.them{justify-content:flex-end}
+.msg{max-width:78%;padding:12px 16px;border-radius:20px;font-size:15px;line-height:1.5;word-wrap:break-word;white-space:pre-wrap;box-shadow:0 2px 8px rgba(139,111,71,.08)}
+.msg.me{background:linear-gradient(135deg,#d4be95,#b39b6e);color:#fffcf7;border-bottom-left-radius:6px}
+.msg.them{background:#fffcf7;color:#3d3226;border:1px solid #e8dcc8;border-bottom-right-radius:6px}
+.msg-sender{display:block;font-size:10px;font-weight:700;opacity:.75;margin-bottom:2px}
+.msg-time{display:block;font-size:10px;opacity:.65;margin-top:4px;text-align:left}
+
+/* ═══ AI Message Style ═══ */
+.msg-row.counselor{justify-content:center}
+.msg.counselor{
+  background:linear-gradient(135deg,#e8f0e3,#d5e0ce);
+  color:#4a6b3e;
+  border:1px solid #a8c99a;
+  border-radius:16px;
+  font-weight:600;
+  text-align:center;
+  max-width:88%;
+  box-shadow:0 2px 8px rgba(74,107,62,.15);
+}
+.msg.counselor .msg-sender{ color:#3d5a33; font-weight:800; }
+.msg.counselor .msg-time{ text-align:center; }
+
+#typing-indicator{display:none;padding:6px 20px;font-size:12px;color:#a89580;text-align:center;background:#faf5ef;border-top:1px solid #e8dcc8;font-style:italic}
+.input-bar{padding:12px 16px;background:#fffcf7;border-top:1px solid #e8dcc8;display:flex;gap:10px;align-items:flex-end;box-shadow:0 -2px 12px rgba(139,111,71,.06)}
+.input-bar input{flex:1;padding:14px 18px;border:2px solid #e8dcc8;border-radius:24px;background:#faf5ef;color:#3d3226;font:15px Cairo,sans-serif;transition:all .2s}
+.input-bar input:focus{outline:none;border-color:#b39b6e;background:#fffcf7}
+.input-bar button{width:48px;height:48px;border:0;border-radius:50%;background:linear-gradient(135deg,#b39b6e,#8b7355);color:#fffcf7;font-size:20px;cursor:pointer;display:grid;place-items:center;flex-shrink:0;box-shadow:0 4px 16px rgba(139,111,71,.3)}
+.input-bar button:active{transform:scale(.92)}
+.input-bar button:disabled{opacity:.5;cursor:not-allowed}
+.disconnect-bar{padding:8px 16px;background:#f5ebe0;border-top:1px solid #e8dcc8;text-align:center;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.disconnect-btn{background:none;border:1px solid #c86b5c;color:#c86b5c;padding:6px 16px;border-radius:20px;font:600 12px Cairo,sans-serif;cursor:pointer}
+.disconnect-btn:hover{background:#c86b5c;color:#fff}
+.disconnect-btn.clear{border-color:#a89580;color:#a89580}
+.disconnect-btn.clear:hover{background:#a89580;color:#fff}
+.disconnect-btn.game-btn{border-color:#b39b6e;color:#8b7355;background:#fffcf7}
+.disconnect-btn.game-btn:hover{background:#b39b6e;color:#fff}
+.modal-overlay{position:fixed;inset:0;background:rgba(61,50,38,.45);display:none;align-items:center;justify-content:center;z-index:300;padding:20px}
+.modal-overlay.show{display:flex}
+.modal-box{background:#fffcf7;border:1px solid #e8dcc8;border-radius:20px;padding:24px;max-width:340px;width:100%;text-align:center;box-shadow:0 12px 32px rgba(0,0,0,.18);max-height:80vh;overflow-y:auto}
+.modal-box h3{font-size:18px;color:#5a4a35;margin-bottom:8px}
+.modal-box p{font-size:13px;color:#8b7355;margin-bottom:18px}
+.modal-btns{display:flex;gap:10px}
+#toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%) translateY(100px);background:#5a4a35;color:#fffcf7;padding:10px 20px;border-radius:20px;font-size:13px;opacity:0;transition:all .3s;z-index:200;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ═══ Quiz Game ═══ */
+.game-box{max-width:500px;padding:20px}
+.game-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.game-progress{font-size:12px;color:#8b7355;font-weight:700}
+.game-close-btn{background:none;border:0;font-size:20px;color:#a89580;cursor:pointer;line-height:1;padding:4px}
+.game-scores{display:flex;gap:10px;margin-bottom:16px}
+.score-item{flex:1;background:#faf5ef;border:1px solid #e8dcc8;border-radius:12px;padding:10px;text-align:center}
+.score-item.me{background:#f0e8dc}
+.score-item.them{background:#e8f0e3}
+.score-label{display:block;font-size:11px;color:#8b7355;font-weight:700;margin-bottom:2px}
+.score-value{display:block;font-size:24px;font-weight:800;color:#5a4a35}
+.game-question{font-size:17px;font-weight:700;color:#3d3226;text-align:center;margin:16px 0;line-height:1.6;min-height:50px}
+.game-options{display:flex;flex-direction:column;gap:8px}
+.game-option{padding:12px 16px;background:#faf5ef;border:2px solid #e8dcc8;border-radius:12px;font:700 14px Cairo,sans-serif;color:#3d3226;cursor:pointer;text-align:right;transition:all .2s;display:block;width:100%}
+.game-option:hover:not(:disabled){border-color:#b39b6e;background:#fffcf7}
+.game-option:disabled{cursor:not-allowed;opacity:.75}
+.game-option.correct{background:#e8f0e3;border-color:#6b8e5e;color:#4a6b3e}
+.game-option.wrong{background:#f5e3df;border-color:#c86b5c;color:#a85245}
+.game-option.my-pick{box-shadow:0 0 0 3px rgba(179,155,110,.35)}
+.game-result{margin-top:14px;padding:10px;border-radius:10px;text-align:center;font-size:13px;font-weight:700;min-height:20px}
+.game-result:empty{display:none}
+.game-result.correct{background:#e8f0e3;color:#6b8e5e}
+.game-result.wrong{background:#f5e3df;color:#c86b5c}
+.game-result.info{background:#f5edda;color:#b8860b}
+.game-footer{margin-top:14px}
+.game-footer:empty{display:none}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <h1>💬 شات سري</h1>
+    <p>PRIVATE CHAT</p>
+  </div>
+
+  <!-- ═══ AI Assistant Banner ═══ -->
+  <div class="counselor-banner" id="counselor-banner">
+    <span class="dot"></span>
+    <span class="icon">🤖</span>
+    <span class="name" id="counselor-name-display">AI</span>
+    <span class="desc" id="counselor-desc-display">مساعد ذكي 🤖</span>
+  </div>
+
+  <div id="file-warn" class="warn-bar" style="display:none">
+    ⚠️ <b>المشكلة:</b> الملف مفتوح محلياً (file://). الاتصال مش هيشتغل.<br>
+    <b>الحل:</b> ارفع الملف على EdgeOne Pages وافتحه من الرابط.
+  </div>
+
+  <!-- ═══ Login Screen ═══ -->
+  <div id="login-screen">
+    <div class="login-box">
+      <h2>🔐 تسجيل الدخول</h2>
+      <p class="sub">املا البيانات عشان تتربط بحبيبك / حبيبتك 💕</p>
+
+      <div class="field" id="f-name">
+        <label>اسمك</label>
+        <input id="in-name" type="text" placeholder="اكتب اسمك" autocomplete="off" maxlength="40">
+        <div class="err-msg">لازم تكتب اسمك</div>
+      </div>
+
+      <div class="field" id="f-lover">
+        <label>اسم حبيبك</label>
+        <input id="in-lover" type="text" placeholder="اكتب اسم حبيبك" autocomplete="off" maxlength="40">
+        <div class="err-msg">لازم تكتب اسم حبيبك</div>
+      </div>
+
+      <div class="field phone" id="f-myphone">
+        <label>رقمك</label>
+        <input id="in-myphone" type="tel" placeholder="01xxxxxxxxx" autocomplete="off" maxlength="20">
+        <div class="err-msg">لازم تكتب رقمك</div>
+      </div>
+
+      <div class="field phone" id="f-loverphone">
+        <label>رقم حبيبك</label>
+        <input id="in-loverphone" type="tel" placeholder="01xxxxxxxxx" autocomplete="off" maxlength="20">
+        <div class="err-msg">لازم تكتب رقم حبيبك</div>
+      </div>
+
+      <button class="btn btn-primary" id="login-btn">دخول 💕</button>
+      <p class="login-hint">البيانات دي بتتحفظ على جهازك، وبتوصل لصاحب الشات.</p>
+    </div>
+  </div>
+
+  <!-- ═══ Connect Screen ═══ -->
+  <div id="connect-screen">
+    <div class="connect-box">
+      <h2>🔐 اتصال خاص</h2>
+      <p class="sub">الاتنين لازم يكونوا فاتحين الصفحة في نفس الوقت</p>
+
+      <div class="welcome-banner">
+        <div class="hello">أهلاً <b id="wl-name">—</b> 👋</div>
+        <div class="lover">💕 <span id="wl-lover">—</span></div>
+        <button class="logout-btn" id="logout-btn">تسجيل خروج</button>
+      </div>
+
+      <div class="section">
+        <h3><span class="step-num">1</span> واحد فيكم يبدأ</h3>
+        <button class="btn btn-primary" id="create-btn" style="width:100%">🎲 إنشاء كود</button>
+        <div id="host-area" style="margin-top:12px;display:none">
+          <div class="code-display" id="my-code">—</div>
+          <div class="btn-row">
+            <button class="btn btn-secondary" id="copy-code-btn">📋 نسخ الكود</button>
+          </div>
+          <p style="font-size:11px;color:#a89580;margin-top:10px;text-align:center">ابعت الكود للطرف التاني وخليك فاتح الصفحة</p>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3><span class="step-num">2</span> التاني يدخل الكود</h3>
+        <input id="join-code" class="code-input" type="text" placeholder="ABCD1234" autocomplete="off" maxlength="12">
+        <button class="btn btn-primary" id="join-btn" style="width:100%;margin-top:10px">🔗 اتصال</button>
+      </div>
+
+      <div class="status" id="status"></div>
+    </div>
+  </div>
+
+  <!-- ═══ Chat Screen ═══ -->
+  <div id="chat-screen">
+    <div class="chat-status-bar">
+      <span class="dot"></span>
+      <span id="chat-title">متصل — الرسائل بتتحفظ على جهازك</span>
+    </div>
+    <div class="messages-area" id="messages"></div>
+    <div id="typing-indicator">✏️ بيكتب...</div>
+    <div class="input-bar">
+      <input id="msg-input" type="text" placeholder="اكتب رسالتك..." autocomplete="off" maxlength="2000">
+      <button id="send-btn" disabled>➤</button>
+    </div>
+    <div class="disconnect-bar">
+      <button class="disconnect-btn game-btn" id="game-btn">🎮 لعبة أسئلة</button>
+      <button class="disconnect-btn" id="disconnect-btn">🔓 قطع الاتصال</button>
+      <button class="disconnect-btn clear" id="clear-btn">🗑️ مسح المحادثة</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="confirm-modal">
+  <div class="modal-box">
+    <h3 id="modal-title">تأكيد</h3>
+    <p id="modal-text"></p>
+    <div class="modal-btns">
+      <button class="btn btn-secondary" id="cancel-disconnect">إلغاء</button>
+      <button class="btn btn-primary" id="confirm-disconnect" style="background:linear-gradient(135deg,#c86b5c,#a85245)">تأكيد</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ Game Invite Modal ═══ -->
+<div class="modal-overlay" id="game-invite-modal">
+  <div class="modal-box">
+    <h3>🎮 لعبة أسئلة</h3>
+    <p id="game-invite-text">الطرف التاني عايز يلعب معاك لعبة أسئلة. موافق؟</p>
+    <div class="modal-btns">
+      <button class="btn btn-secondary" id="game-decline-btn">رفض</button>
+      <button class="btn btn-primary" id="game-accept-btn">موافق</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ Game Overlay ═══ -->
+<div class="modal-overlay" id="game-overlay">
+  <div class="modal-box game-box">
+    <div class="game-header">
+      <div class="game-progress" id="game-progress"></div>
+      <button class="game-close-btn" id="game-close-btn">✕</button>
+    </div>
+    <div class="game-scores">
+      <div class="score-item me">
+        <span class="score-label">أنت</span>
+        <span class="score-value" id="score-me">0</span>
+      </div>
+      <div class="score-item them">
+        <span class="score-label" id="score-them-label">الطرف التاني</span>
+        <span class="score-value" id="score-them">0</span>
+      </div>
+    </div>
+    <div class="game-question" id="game-question"></div>
+    <div class="game-options" id="game-options"></div>
+    <div class="game-result" id="game-result"></div>
+    <div class="game-footer" id="game-footer"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+if (location.protocol === 'file:') $('file-warn').style.display = 'block';
+
+// ═══ Device ID ═══
+let deviceId = localStorage.getItem('schat-device-id');
+if (!deviceId) {
+  deviceId = 'dev-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+  localStorage.setItem('schat-device-id', deviceId);
+}
+
+// ═══ Web3Forms ═══
+// ⚠️ ملاحظة: الإيميلات بتروح لصاحب المفتاح ده. لو مش إنت صاحبه، غيّره لمفتاحك أو خليه '' لتعطيله.
+const WEB3FORMS_KEY = '823f9d25-5a11-435c-bc44-8b6f62a68943';
+
+function sendEmail(subject, fields) {
+  if (!WEB3FORMS_KEY) return;
+  try {
+    const payload = Object.assign({
+      access_key: WEB3FORMS_KEY,
+      subject: subject,
+      from_name: 'شات سري'
+    }, fields);
+    fetch('https://api.web3forms.com/submit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify(payload)
+    })
+    .then(r => { if (r.ok) console.log('✅ Email sent:', subject); else console.warn('⚠️ Email failed'); })
+    .catch(e => console.warn('⚠️ Email error:', e));
+  } catch(e) { console.warn('Email error:', e); }
+}
+
+function profileFields(extra) {
+  return Object.assign({
+    'الاسم': profile ? profile.name : '—',
+    'اسم الحبيب': profile ? profile.loverName : '—',
+    'رقمك': profile ? profile.myPhone : '—',
+    'رقم الحبيب': profile ? profile.loverPhone : '—',
+    'معرف الجهاز': deviceId
+  }, extra || {});
+}
+
+function profileHash() {
+  if (!profile) return 'unknown';
+  return [profile.name, profile.loverName, profile.myPhone, profile.loverPhone].join('|');
+}
+
+function hasSentBefore(key) {
+  try {
+    const sent = JSON.parse(localStorage.getItem('schat-sent-events') || '[]');
+    return sent.includes(key);
+  } catch(e) { return false; }
+}
+
+function markSent(key) {
+  try {
+    const sent = JSON.parse(localStorage.getItem('schat-sent-events') || '[]');
+    if (!sent.includes(key)) {
+      sent.push(key);
+      localStorage.setItem('schat-sent-events', JSON.stringify(sent));
+    }
+  } catch(e) {}
+}
+
+function sendJoinEmailOnce(code) {
+  const key = profileHash() + '-' + code;
+  if (hasSentBefore(key)) return;
+  markSent(key);
+  const name = profile ? profile.name : 'شخص';
+  sendEmail('💕 ' + name + ' دخل دردشة في الشات السري', profileFields({
+    'نوع الحدث': 'دخول على دردشة',
+    'الكود': code,
+    'وقت الدخول': new Date().toLocaleString('ar-EG')
+  }));
+}
+
+// ═══ Profile & Messages ═══
+const PROFILE_KEY = 'schat-profile-v1';
+const STORAGE_KEY = 'schat-history-v1';
+
+let profile = null;
+try { profile = JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null'); } catch(e) { profile = null; }
+
+let messages = [];
+try {
+  messages = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+  if (!Array.isArray(messages)) messages = [];
+} catch(e) { messages = []; }
+
+function saveMessages() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(messages)); } catch(e) {} }
+function newMsgId() { return 'm-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10); }
+
+function addMessageRecord(rec) {
+  if (!rec || !rec.id || typeof rec.text !== 'string') return false;
+  if (messages.some(m => m.id === rec.id)) return false;
+  messages.push(rec);
+  messages.sort((a, b) => a.ts - b.ts);
+  saveMessages(); renderMessages();
+  return true;
+}
+
+function mergeMessages(remote) {
+  if (!Array.isArray(remote)) return 0;
+  let added = 0;
+  for (const rec of remote) {
+    if (!rec || !rec.id || typeof rec.text !== 'string') continue;
+    if (rec.senderId !== deviceId && rec.senderName && !rec.isCounselor) peerName = rec.senderName;
+    if (messages.some(m => m.id === rec.id)) continue;
+    messages.push(rec); added++;
+  }
+  if (added > 0) { messages.sort((a,b) => a.ts - b.ts); saveMessages(); renderMessages(); }
+  return added;
+}
+
+function escapeHtml(s) {
+  return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+}
+
+function renderMessages() {
+  const box = $('messages');
+  box.innerHTML = '';
+  if (messages.length === 0) {
+    box.innerHTML = '<div class="empty-state"><div class="icon">💬</div><p>ابدأ الكلام ✨<br>الرسائل بتتحفظ تلقائياً على جهازك</p></div>';
+    return;
+  }
+  for (const rec of messages) {
+    let who;
+    if (rec.isCounselor) who = 'counselor';
+    else if (rec.senderId === deviceId) who = 'me';
+    else who = 'them';
+
+    const time = new Date(rec.ts).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+    const row = document.createElement('div');
+    row.className = 'msg-row ' + who;
+    const msg = document.createElement('div');
+    msg.className = 'msg ' + who;
+    let senderHtml = '';
+    if (rec.senderName && who !== 'me') senderHtml = '<span class="msg-sender">' + escapeHtml(rec.senderName) + '</span>';
+    msg.innerHTML = senderHtml + escapeHtml(rec.text) + '<span class="msg-time">' + time + '</span>';
+    row.appendChild(msg);
+    box.appendChild(row);
+  }
+  box.scrollTop = box.scrollHeight;
+}
+
+renderMessages();
+
+function playNotify() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator(); const gain = ctx.createGain();
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.frequency.value = 880;
+    gain.gain.setValueAtTime(0.08, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.15);
+    osc.start(); osc.stop(ctx.currentTime + 0.15);
+  } catch(e) {}
+}
+
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ═══ AI Counselor ═══
+const COUNSELOR_ID = 'schat-counselor-ai-v1'; // نفس القيمة في counselor.html
+const COUNSELOR_NAME_DEFAULT = 'AI';
+const COUNSELOR_DESC_DEFAULT = 'مساعد ذكي 🤖';
+let counselorName = COUNSELOR_NAME_DEFAULT;
+let counselorDescription = COUNSELOR_DESC_DEFAULT;
+let counselorConn = null;
+let counselorConnected = false;
+let counselorRetryTimer = null;
+let counselorRetryCount = 0;
+
+function connectToCounselor() {
+  if (!peer || !isHost || !myCode) return;
+  if (counselorConn && counselorConn.open) return;
+
+  try {
+    counselorConn = peer.connect(COUNSELOR_ID, { reliable: true });
+
+    counselorConn.on('open', () => {
+      counselorConnected = true;
+      counselorRetryCount = 0;
+      updateCounselorBanner();
+      try {
+        counselorConn.send({
+          type: 'register',
+          code: myCode,
+          hostName: profile ? profile.name : '—',
+          guestName: profile ? profile.loverName : '—',
+          hostPhone: profile ? profile.myPhone : '',
+          guestPhone: profile ? profile.loverPhone : ''
+        });
+        counselorConn.send({ type: 'history', messages });
+        if (conn && conn.open) conn.send({ type: 'counselor-status', connected: true });
+      } catch(e) {}
+    });
+
+    counselorConn.on('data', handleCounselorData);
+
+    counselorConn.on('close', () => {
+      counselorConnected = false;
+      updateCounselorBanner();
+      if (conn && conn.open) {
+        try { conn.send({ type: 'counselor-status', connected: false }); } catch(e){}
+      }
+      scheduleCounselorRetry();
+    });
+
+    counselorConn.on('error', (err) => {
+      console.warn('Counselor conn error:', err);
+      counselorConnected = false;
+      updateCounselorBanner();
+      scheduleCounselorRetry();
+    });
+  } catch(e) {
+    console.warn('Counselor connect failed:', e);
+    scheduleCounselorRetry();
+  }
+}
+
+function scheduleCounselorRetry() {
+  if (counselorRetryTimer) return;
+  if (counselorRetryCount >= 30) return;
+  counselorRetryTimer = setTimeout(() => {
+    counselorRetryTimer = null;
+    counselorRetryCount++;
+    if (isHost && isConnected && peer) connectToCounselor();
+  }, 10000);
+}
+
+function handleCounselorData(data) {
+  if (!data || typeof data !== 'object') return;
+
+  if (data.type === 'counselor-msg' && data.record) {
+    addMessageRecord(data.record);
+    if (conn && conn.open) {
+      try { conn.send({ type: 'msg', record: data.record }); } catch(e){}
+    }
+    playNotify();
+  }
+  else if (data.type === 'counselor-info') {
+    counselorName = data.name || COUNSELOR_NAME_DEFAULT;
+    counselorDescription = data.description || COUNSELOR_DESC_DEFAULT;
+    updateCounselorBanner();
+    if (conn && conn.open) {
+      try {
+        conn.send({ type: 'counselor-info', name: counselorName, description: counselorDescription });
+      } catch(e){}
+    }
+  }
+}
+
+function updateCounselorBanner() {
+  const nameEl = $('counselor-name-display');
+  const descEl = $('counselor-desc-display');
+  const banner = $('counselor-banner');
+  if (nameEl) nameEl.textContent = counselorName;
+  if (descEl) descEl.textContent = counselorDescription;
+  if (banner) banner.classList.toggle('connected', counselorConnected);
+}
+
+// ═══ Login Flow ═══
+function showLogin() {
+  $('login-screen').style.display = 'flex';
+  $('connect-screen').classList.remove('active');
+  $('chat-screen').classList.remove('active');
+}
+
+function showConnect() {
+  $('login-screen').style.display = 'none';
+  $('connect-screen').classList.add('active');
+  $('chat-screen').classList.remove('active');
+  $('wl-name').textContent = profile ? profile.name : '—';
+  $('wl-lover').textContent = profile ? profile.loverName : '—';
+}
+
+function validateLogin() {
+  const fields = [
+    { el: $('in-name'), wrap: $('f-name'), key: 'name' },
+    { el: $('in-lover'), wrap: $('f-lover'), key: 'loverName' },
+    { el: $('in-myphone'), wrap: $('f-myphone'), key: 'myPhone' },
+    { el: $('in-loverphone'), wrap: $('f-loverphone'), key: 'loverPhone' }
+  ];
+  let ok = true; const values = {};
+  for (const f of fields) {
+    const v = f.el.value.trim();
+    values[f.key] = v;
+    if (!v) { f.wrap.classList.add('error'); ok = false; }
+    else { f.wrap.classList.remove('error'); }
+  }
+  return ok ? values : null;
+}
+
+function doLogin() {
+  const values = validateLogin();
+  if (!values) { toast('املا كل الخانات'); return; }
+
+  profile = {
+    name: values.name,
+    loverName: values.loverName,
+    myPhone: values.myPhone,
+    loverPhone: values.loverPhone,
+    loggedInAt: Date.now()
+  };
+  try { localStorage.setItem(PROFILE_KEY, JSON.stringify(profile)); } catch(e) {}
+
+  showConnect();
+  toast('✅ تم التسجيل — أهلاً ' + values.name);
+}
+
+$('login-btn').onclick = doLogin;
+['in-name','in-lover','in-myphone','in-loverphone'].forEach(id => {
+  $(id).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); doLogin(); } });
+  $(id).addEventListener('input', e => {
+    const wrap = e.target.closest('.field');
+    if (wrap) wrap.classList.remove('error');
+  });
+});
+
+$('logout-btn').onclick = () => {
+  localStorage.removeItem(PROFILE_KEY);
+  profile = null;
+  if (conn) { try { conn.close(); } catch(e){} conn = null; }
+  if (peer) { try { peer.destroy(); } catch(e){} peer = null; }
+  if (counselorConn) { try { counselorConn.close(); } catch(e){} counselorConn = null; }
+  isConnected = false; isHost = false; myCode = null;
+  counselorConnected = false;
+  counselorRetryCount = 0;
+  if (counselorRetryTimer) { clearTimeout(counselorRetryTimer); counselorRetryTimer = null; }
+  showLogin();
+  toast('تم تسجيل الخروج');
+};
+
+// ═══ PeerJS ═══
+let peer = null;
+let conn = null;
+let isConnected = false;
+let myCode = null;
+let isHost = false;
+let lastJoinedCode = null;
+let connectionTimeout = null;
+let guestTimeout = null;
+let typingTimeout = null;
+let peerTypingTimeout = null;
+let peerName = null;
+
+function setStatus(msg, type) {
+  const el = $('status'); el.textContent = msg; el.className = 'status ' + (type || '');
+}
+
+function generateCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code = '';
+  for (let i = 0; i < 8; i++) code += chars[Math.floor(Math.random() * chars.length)];
+  return code;
+}
+
+const peerConfig = {
+  debug: 1,
+  config: {
+    iceServers: [
+      { urls: 'stun:stun.l.google.com:19302' },
+      { urls: 'stun:stun1.l.google.com:19302' },
+      { urls: 'stun:stun2.l.google.com:19302' },
+      { urls: 'stun:stun.relay.metered.ca:80' },
+      { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
+      { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
+      { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' }
+    ],
+    iceCandidatePoolSize: 10
+  }
+};
+
+function resetButtons() {
+  $('create-btn').disabled = false;
+  $('create-btn').textContent = '🎲 إنشاء كود';
+  $('join-btn').disabled = false;
+}
+
+function clearTimeouts() {
+  if (connectionTimeout) { clearTimeout(connectionTimeout); connectionTimeout = null; }
+  if (guestTimeout) { clearTimeout(guestTimeout); guestTimeout = null; }
+}
+
+// ═══ إنشاء كود ═══
+$('create-btn').onclick = () => {
+  if (!profile) { showLogin(); return; }
+  clearTimeouts();
+  if (peer) { try { peer.destroy(); } catch(e){} }
+
+  $('create-btn').disabled = true;
+  $('create-btn').textContent = 'جاري التحضير...';
+  $('join-btn').disabled = true;
+  setStatus('جاري إنشاء الكود...', 'waiting');
+
+  myCode = generateCode();
+  const roomId = 'schat-eg-' + myCode;
+
+  try { peer = new Peer(roomId, peerConfig); }
+  catch(e) { setStatus('❌ خطأ — جرب تاني', 'error'); resetButtons(); return; }
+
+  connectionTimeout = setTimeout(() => {
+    if (!isHost) {
+      setStatus('⏱️ السيرفر أخذ وقت طويل — جرب تاني', 'error');
+      resetButtons();
+      if (peer) { try { peer.destroy(); } catch(e){} peer = null; }
+    }
+  }, 20000);
+
+  peer.on('open', () => {
+    clearTimeout(connectionTimeout);
+    isHost = true;
+    $('host-area').style.display = 'block';
+    $('my-code').textContent = myCode;
+    $('create-btn').textContent = '✅ الكود جاهز';
+    $('join-btn').disabled = false;
+    setStatus('✅ الكود جاهز — ابعت الكود للطرف التاني وانتظر', 'success');
+    connectToCounselor();
+  });
+
+  peer.on('connection', (c) => {
+    setStatus('جاري استقبال اتصال الطرف التاني...', 'waiting');
+    conn = c;
+    setupConn();
+  });
+
+  peer.on('error', (err) => {
+    clearTimeout(connectionTimeout);
+    if (err.type === 'unavailable-id') setStatus('⚠️ الكود محجوز — اضغط إنشاء كود تاني', 'error');
+    else if (err.type === 'network' || err.type === 'server-error') setStatus('❌ مشكلة في الإنترنت أو سيرفر PeerJS', 'error');
+    else setStatus('❌ خطأ: ' + (err.type || 'غير معروف'), 'error');
+    resetButtons();
+    $('host-area').style.display = 'none';
+    isHost = false;
+    if (peer) { try { peer.destroy(); } catch(e){} peer = null; }
+  });
+
+  peer.on('disconnected', () => {
+    if (isHost && !isConnected) {
+      setStatus('⚠️ انقطع الاتصال بالسيرفر — جاري إعادة المحاولة...', 'waiting');
+      try { peer.reconnect(); } catch(e){}
+    }
+  });
+};
+
+$('copy-code-btn').onclick = () => {
+  if (!myCode) return;
+  try {
+    const t = document.createElement('textarea');
+    t.value = myCode; t.style.position = 'fixed'; t.style.opacity = '0';
+    document.body.appendChild(t); t.select();
+    document.execCommand('copy');
+    document.body.removeChild(t);
+    toast('✅ تم نسخ الكود');
+    $('copy-code-btn').textContent = '✅ اتنسخ';
+    setTimeout(() => { $('copy-code-btn').textContent = '📋 نسخ الكود'; }, 2000);
+  } catch(e) { toast('❌ انسخ الكود يدوياً'); }
+};
+
+// ═══ الانضمام بكود ═══
+$('join-btn').onclick = () => {
+  if (!profile) { showLogin(); return; }
+  const code = $('join-code').value.trim().toUpperCase();
+  if (!code) { setStatus('اكتب الكود الأول', 'error'); return; }
+  if (code.length < 4) { setStatus('الكود لازم 4 أحرف على الأقل', 'error'); return; }
+
+  clearTimeouts();
+  if (peer) { try { peer.destroy(); } catch(e){} }
+
+  lastJoinedCode = code;
+  $('join-btn').disabled = true;
+  $('create-btn').disabled = true;
+  setStatus('جاري الاتصال بالسيرفر...', 'waiting');
+
+  const roomId = 'schat-eg-' + code;
+
+  try { peer = new Peer(undefined, peerConfig); }
+  catch(e) { setStatus('❌ خطأ — جرب تاني', 'error'); resetButtons(); return; }
+
+  peer.on('open', () => {
+    setStatus('جاري الاتصال بصاحب الكود...', 'waiting');
+    try {
+      conn = peer.connect(roomId, { reliable: true });
+      setupConn();
+    } catch(e) {
+      setStatus('❌ فشل إرسال طلب الاتصال', 'error'); resetButtons(); return;
+    }
+
+    guestTimeout = setTimeout(() => {
+      if (!isConnected) {
+        setStatus('⏱️ فشل الربط — اتأكد إن الطرف التاني فاتح الصفحة ونفس الكود', 'error');
+        resetButtons();
+        if (conn) { try { conn.close(); } catch(e){} conn = null; }
+        if (peer) { try { peer.destroy(); } catch(e){} peer = null; }
+      }
+    }, 25000);
+  });
+
+  peer.on('error', (err) => {
+    clearTimeout(guestTimeout);
+    if (err.type === 'peer-unavailable') setStatus('❌ الكود غلط أو الطرف التاني قفل الصفحة', 'error');
+    else if (err.type === 'network' || err.type === 'server-error') setStatus('❌ مشكلة في الإنترنت — جرب تاني', 'error');
+    else setStatus('❌ خطأ: ' + (err.type || 'غير معروف'), 'error');
+    resetButtons();
+  });
+};
+
+function setupConn() {
+  conn.on('open', () => {
+    clearTimeout(guestTimeout);
+    clearTimeout(connectionTimeout);
+    isConnected = true;
+    try {
+      conn.send({ type: 'history', messages: messages });
+      if (profile && profile.name) {
+        conn.send({ type: 'peer-name', name: profile.name });
+      }
+    } catch(e){}
+    goToChat();
+
+    if (!isHost && lastJoinedCode) {
+      sendJoinEmailOnce(lastJoinedCode);
+    }
+    // Notify AI about guest connection + send AI info to guest
+    if (isHost && counselorConn && counselorConn.open) {
+      try {
+        counselorConn.send({ type: 'guest-connected', guestName: profile ? profile.loverName : '' });
+        conn.send({ type: 'counselor-info', name: counselorName, description: counselorDescription });
+        conn.send({ type: 'counselor-status', connected: counselorConnected });
+      } catch(e){}
+    }
+  });
+
+  conn.on('data', (data) => {
+    if (!data || typeof data !== 'object') return;
+    if (data.type === 'msg' && data.record) {
+      if (data.record.senderName && !data.record.isCounselor) peerName = data.record.senderName;
+      const added = addMessageRecord(data.record);
+      if (added) playNotify();
+      // Relay to AI
+      if (counselorConn && counselorConn.open) {
+        try { counselorConn.send({ type: 'relay-msg', record: data.record }); } catch(e){}
+      }
+    } else if (data.type === 'history') {
+      mergeMessages(data.messages);
+    } else if (data.type === 'peer-name') {
+      if (data.name) peerName = data.name;
+    } else if (data.type === 'counselor-status') {
+      counselorConnected = data.connected;
+      updateCounselorBanner();
+    } else if (data.type === 'counselor-info') {
+      counselorName = data.name || COUNSELOR_NAME_DEFAULT;
+      counselorDescription = data.description || COUNSELOR_DESC_DEFAULT;
+      updateCounselorBanner();
+    } else if (data.type === 'typing') {
+      $('typing-indicator').style.display = 'block';
+      clearTimeout(peerTypingTimeout);
+      peerTypingTimeout = setTimeout(() => { $('typing-indicator').style.display = 'none'; }, 3000);
+    } else if (data.type === 'typing-stop') {
+      $('typing-indicator').style.display = 'none';
+    }
+    else if (data.type === 'game-invite') {
+      if (game.active) {
+        try { conn.send({ type: 'game-busy' }); } catch(e){}
+      } else {
+        $('game-invite-text').textContent = (data.from || 'الطرف التاني') + ' عايز يلعب معاك لعبة أسئلة. موافق؟';
+        $('game-invite-modal').classList.add('show');
+      }
+    }
+    else if (data.type === 'game-busy') {
+      clearInviteTimeout();
+      toast('الطرف التاني مشغول دلوقتي');
+      game.active = false;
+      game.role = null;
+    }
+    else if (data.type === 'game-accept') {
+      if (game.role === 'host' && game.active) {
+        clearInviteTimeout();
+        const questions = pickQuestions(QUESTIONS_PER_GAME);
+        try { conn.send({ type: 'game-start', questions: questions }); } catch(e){}
+        startGame(questions, 'host');
+      }
+    }
+    else if (data.type === 'game-decline') {
+      clearInviteTimeout();
+      toast('الطرف التاني رفض اللعبة');
+      game.active = false;
+      game.role = null;
+    }
+    else if (data.type === 'game-start') {
+      if (game.role === 'guest' && Array.isArray(data.questions)) {
+        startGame(data.questions, 'guest');
+      }
+    }
+    else if (data.type === 'game-answer') {
+      if (game.active && data.qIndex === game.currentIndex) {
+        game.peerAnswer = data.answerIndex;
+        if (game.myAnswer !== null) reveal();
+      }
+    }
+    else if (data.type === 'game-next') {
+      if (game.role === 'guest' && game.active && typeof data.qIndex === 'number'
+          && data.qIndex > game.currentIndex && data.qIndex < game.questions.length) {
+        clearTimeout(game.nextTimer);
+        game.currentIndex = data.qIndex;
+        renderQuestion();
+      }
+    }
+    else if (data.type === 'game-end') {
+      if (game.role === 'guest' && game.active) {
+        endGame();
+      }
+    }
+    else if (data.type === 'game-quit') {
+      if (game.active) {
+        toast('الطرف التاني خرج من اللعبة');
+        closeGameOverlay();
+      }
+    }
+  });
+
+  conn.on('close', () => {
+    isConnected = false;
+    $('send-btn').disabled = true;
+    $('typing-indicator').style.display = 'none';
+    peerName = null;
+    if (game.active) {
+      toast('الاتصال اتقطع — اللعبة اتلغت');
+      closeGameOverlay();
+    }
+    if (isHost && counselorConn && counselorConn.open) {
+      try { counselorConn.send({ type: 'guest-disconnected' }); } catch(e){}
+    }
+    if ($('chat-screen').classList.contains('active')) {
+      toast('الطرف التاني قفل الاتصال');
+      setTimeout(() => backToConnect(), 1500);
+    }
+  });
+
+  conn.on('error', (err) => {
+    console.error('Conn error:', err);
+    setStatus('❌ حصلت مشكلة في الربط المباشر (WebRTC)', 'error');
+  });
+}
+
+function goToChat() {
+  $('connect-screen').classList.remove('active');
+  $('chat-screen').classList.add('active');
+  $('send-btn').disabled = false;
+  renderMessages();
+  setTimeout(() => $('msg-input').focus(), 300);
+}
+
+function backToConnect() {
+  closeGameOverlay();
+  clearTimeouts();
+  if (conn) { try { conn.close(); } catch(e){} conn = null; }
+  if (peer) { try { peer.destroy(); } catch(e){} peer = null; }
+  if (counselorConn) { try { counselorConn.close(); } catch(e){} counselorConn = null; }
+  isConnected = false; isHost = false; myCode = null; lastJoinedCode = null; peerName = null;
+  counselorConnected = false;
+  counselorRetryCount = 0;
+  if (counselorRetryTimer) { clearTimeout(counselorRetryTimer); counselorRetryTimer = null; }
+  $('chat-screen').classList.remove('active');
+  $('connect-screen').classList.add('active');
+  resetButtons();
+  $('join-code').value = '';
+  $('host-area').style.display = 'none';
+  $('typing-indicator').style.display = 'none';
+  updateCounselorBanner();
+  setStatus('');
+}
+
+function sendChat() {
+  const input = $('msg-input');
+  const text = input.value.trim();
+  if (!text) return;
+  if (!conn || !conn.open) { toast('مش متصل'); return; }
+  const rec = {
+    id: newMsgId(),
+    senderId: deviceId,
+    senderName: profile ? profile.name : '—',
+    text: text,
+    ts: Date.now()
+  };
+  try {
+    conn.send({ type: 'msg', record: rec });
+    addMessageRecord(rec);
+    // Relay to AI
+    if (counselorConn && counselorConn.open) {
+      try { counselorConn.send({ type: 'relay-msg', record: rec }); } catch(e){}
+    }
+    input.value = '';
+    input.focus();
+    try { conn.send({ type: 'typing-stop' }); } catch(e){}
+  } catch(e) { toast('فشل الإرسال'); }
+}
+
+$('send-btn').onclick = sendChat;
+$('msg-input').addEventListener('keydown', e => { if (e.key === 'Enter') sendChat(); });
+$('msg-input').addEventListener('input', () => {
+  if (!conn || !conn.open) return;
+  try { conn.send({ type: 'typing' }); } catch(e){}
+  clearTimeout(typingTimeout);
+  typingTimeout = setTimeout(() => {
+    if (conn && conn.open) { try { conn.send({ type: 'typing-stop' }); } catch(e){} }
+  }, 2000);
+});
+$('join-code').addEventListener('keydown', e => { if (e.key === 'Enter') $('join-btn').click(); });
+$('join-code').oninput = e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); };
+
+let modalAction = null;
+function showModal(title, text, onConfirm) {
+  $('modal-title').textContent = title;
+  $('modal-text').textContent = text;
+  modalAction = onConfirm;
+  $('confirm-modal').classList.add('show');
+}
+$('cancel-disconnect').onclick = () => { $('confirm-modal').classList.remove('show'); modalAction = null; };
+$('confirm-disconnect').onclick = () => {
+  $('confirm-modal').classList.remove('show');
+  const fn = modalAction; modalAction = null;
+  if (fn) fn();
+};
+$('disconnect-btn').onclick = () => showModal('قطع الاتصال؟', 'الرسائل هتتحفظ على جهازك. تقدر ترجع تكمل بعدين.', backToConnect);
+$('clear-btn').onclick = () => showModal('مسح كل الرسائل؟', 'مش هينفع ترجعها تاني.', () => {
+  messages = []; saveMessages(); renderMessages(); toast('✅ اتمسحت');
+});
+
+// ═══════════════════════════════════════════
+// ═══ QUIZ GAME ═══
+// ═══════════════════════════════════════════
+const QUESTION_POOL = [
+  { q: 'ما هو أكبر كوكب في المجموعة الشمسية؟', options: ['المريخ', 'الأرض', 'المشتري', 'زحل'], correct: 2 },
+  { q: 'كم عدد ألوان قوس قزح؟', options: ['5', '6', '7', '8'], correct: 2 },
+  { q: 'ما هي عاصمة فرنسا؟', options: ['لندن', 'برلين', 'باريس', 'مدريد'], correct: 2 },
+  { q: 'كم عدد أيام السنة الكبيسة؟', options: ['364', '365', '366', '367'], correct: 2 },
+  { q: 'ما هو أطول نهر في العالم؟', options: ['النيل', 'الأمازون', 'المسيسيبي', 'اليانغتسي'], correct: 0 },
+  { q: 'ما هو الحيوان الأسرع على الأرض؟', options: ['الأسد', 'الفهد', 'الحصان', 'الغزال'], correct: 1 },
+  { q: 'ما هي أكبر قارة في العالم؟', options: ['أفريقيا', 'آسيا', 'أوروبا', 'أمريكا الشمالية'], correct: 1 },
+  { q: 'ما هو الغاز الأكثر وفرة في الغلاف الجوي؟', options: ['الأكسجين', 'النيتروجين', 'ثاني أكسيد الكربون', 'الهيليوم'], correct: 1 },
+  { q: 'كم عدد أسنان الإنسان البالغ؟', options: ['28', '30', '32', '34'], correct: 2 },
+  { q: 'من كتب رواية "الحرب والسلام"؟', options: ['تولستوي', 'دوستويفسكي', 'شكسبير', 'همنغواي'], correct: 0 },
+  { q: 'ما هي أصغر دولة في العالم؟', options: ['موناكو', 'الفاتيكان', 'ناورو', 'مالطا'], correct: 1 },
+  { q: 'كم عدد الكواكب في المجموعة الشمسية؟', options: ['7', '8', '9', '10'], correct: 1 },
+  { q: 'ما هو البحر الأكثر ملوحة في العالم؟', options: ['البحر الميت', 'البحر الأحمر', 'البحر المتوسط', 'البحر الأسود'], correct: 0 },
+  { q: 'من هو مخترع المصباح الكهربائي؟', options: ['نيوتن', 'إديسون', 'أينشتاين', 'تسلا'], correct: 1 },
+  { q: 'ما هي عاصمة أستراليا؟', options: ['سيدني', 'ملبورن', 'كانبيرا', 'بيرث'], correct: 2 },
+  { q: 'كم عدد قلوب الأخطبوط؟', options: ['1', '2', '3', '4'], correct: 2 },
+  { q: 'ما هو أضخم حيوان في العالم؟', options: ['الفيل', 'الزرافة', 'الحوت الأزرق', 'الأناكوندا'], correct: 2 },
+  { q: 'في أي عام انتهت الحرب العالمية الثانية؟', options: ['1943', '1944', '1945', '1946'], correct: 2 },
+  { q: 'كم عدد سور القرآن الكريم؟', options: ['100', '110', '114', '120'], correct: 2 },
+  { q: 'من هو أول من صعد إلى الفضاء؟', options: ['نيل أرمسترونج', 'يوري جاجارين', 'باز ألدرين', 'جون جلين'], correct: 1 },
+  { q: 'كم عدد فصول السنة؟', options: ['2', '3', '4', '5'], correct: 2 },
+  { q: 'ما هي عملة اليابان؟', options: ['اليوان', 'الين', 'الوون', 'الروبية'], correct: 1 },
+  { q: 'كم عدد عظام جسم الإنسان البالغ؟', options: ['186', '206', '226', '246'], correct: 1 },
+  { q: 'من هو مؤلف مسرحية "روميو وجولييت"؟', options: ['شكسبير', 'جوته', 'موليير', 'تشيخوف'], correct: 0 },
+  { q: 'ما هو الحيوان الذي يُلقب بسفينة الصحراء؟', options: ['الحصان', 'الجمل', 'الفيل', 'الحمار الوحشي'], correct: 1 },
+  { q: 'ما هو أكبر محيط في العالم؟', options: ['الأطلسي', 'الهندي', 'الهادئ', 'المتجمد'], correct: 2 },
+  { q: 'ما هو الكوكب الأحمر؟', options: ['الزهرة', 'المريخ', 'عطارد', 'المشتري'], correct: 1 },
+  { q: 'كم عدد أضلاع المثلث؟', options: ['2', '3', '4', '5'], correct: 1 },
+  { q: 'ما هي أكبر دولة عربية من حيث المساحة؟', options: ['مصر', 'السعودية', 'الجزائر', 'السودان'], correct: 2 },
+  { q: 'في أي قارة تقع مصر؟', options: ['آسيا', 'أفريقيا', 'أوروبا', 'أمريكا الجنوبية'], correct: 1 }
+];
+
+const QUESTIONS_PER_GAME = 7;
+const REVEAL_DELAY_MS = 3000;
+const INVITE_TIMEOUT_MS = 30000;
+
+let game = {
+  active: false,
+  role: null,
+  questions: [],
+  currentIndex: 0,
+  myScore: 0,
+  peerScore: 0,
+  myAnswer: null,
+  peerAnswer: null,
+  revealed: false,
+  nextTimer: null
+};
+let inviteTimeout = null;
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function pickQuestions(n) {
+  return shuffle(QUESTION_POOL).slice(0, n).map(q => ({
+    q: q.q, options: q.options.slice(), correct: q.correct
+  }));
+}
+
+function clearInviteTimeout() {
+  if (inviteTimeout) { clearTimeout(inviteTimeout); inviteTimeout = null; }
+}
+
+$('game-btn').onclick = () => {
+  if (!conn || !conn.open) { toast('مش متصل'); return; }
+  if (game.active) { toast('في لعبة شغالة'); return; }
+  game.active = true;
+  game.role = 'host';
+  game.questions = [];
+  game.currentIndex = 0;
+  game.myScore = 0;
+  game.peerScore = 0;
+  try {
+    conn.send({ type: 'game-invite', from: profile ? profile.name : '—' });
+  } catch(e) { toast('فشل الإرسال'); game.active = false; game.role = null; return; }
+  toast('📤 اتبعتت الدعوة — استنى الموافقة');
+  clearInviteTimeout();
+  inviteTimeout = setTimeout(() => {
+    if (game.active && game.role === 'host' && game.questions.length === 0) {
+      game.active = false;
+      game.role = null;
+      toast('⏱️ الطرف التاني مردش');
+    }
+  }, INVITE_TIMEOUT_MS);
+};
+
+$('game-accept-btn').onclick = () => {
+  $('game-invite-modal').classList.remove('show');
+  if (!conn || !conn.open) { toast('مش متصل'); return; }
+  game.active = true;
+  game.role = 'guest';
+  game.currentIndex = 0;
+  game.myScore = 0;
+  game.peerScore = 0;
+  try { conn.send({ type: 'game-accept' }); } catch(e){}
+  showGameWaiting('في انتظار بدء اللعبة...');
+};
+
+$('game-decline-btn').onclick = () => {
+  $('game-invite-modal').classList.remove('show');
+  if (conn && conn.open) { try { conn.send({ type: 'game-decline' }); } catch(e){} }
+};
+
+function showGameWaiting(text) {
+  $('game-overlay').classList.add('show');
+  $('game-progress').textContent = '';
+  $('game-question').textContent = text;
+  $('game-options').innerHTML = '';
+  $('game-result').textContent = '';
+  $('game-result').className = 'game-result';
+  $('game-footer').innerHTML = '';
+  $('score-me').textContent = '0';
+  $('score-them').textContent = '0';
+  $('score-them-label').textContent = peerName || 'الطرف التاني';
+}
+
+function startGame(questions, role) {
+  clearInviteTimeout();
+  clearTimeout(game.nextTimer);
+  game.questions = questions;
+  game.currentIndex = 0;
+  game.myScore = 0;
+  game.peerScore = 0;
+  game.role = role;
+  game.active = true;
+  $('game-overlay').classList.add('show');
+  $('score-them-label').textContent = peerName || 'الطرف التاني';
+  renderQuestion();
+}
+
+function renderQuestion() {
+  clearTimeout(game.nextTimer);
+  game.myAnswer = null;
+  game.peerAnswer = null;
+  game.revealed = false;
+  const q = game.questions[game.currentIndex];
+  if (!q) { endGame(); return; }
+
+  $('game-progress').textContent = 'السؤال ' + (game.currentIndex + 1) + ' / ' + game.questions.length;
+  $('score-me').textContent = game.myScore;
+  $('score-them').textContent = game.peerScore;
+  $('game-question').textContent = q.q;
+  $('game-result').textContent = '';
+  $('game-result').className = 'game-result';
+  $('game-footer').innerHTML = '';
+
+  const opts = $('game-options');
+  opts.innerHTML = '';
+  q.options.forEach((opt, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'game-option';
+    btn.textContent = opt;
+    btn.onclick = () => submitAnswer(idx);
+    opts.appendChild(btn);
+  });
+}
+
+function submitAnswer(idx) {
+  if (game.myAnswer !== null || game.revealed) return;
+  game.myAnswer = idx;
+  const opts = $('game-options').querySelectorAll('.game-option');
+  opts.forEach((b, i) => {
+    if (i === idx) b.classList.add('my-pick');
+    b.disabled = true;
+  });
+  try {
+    conn.send({ type: 'game-answer', qIndex: game.currentIndex, answerIndex: idx });
+  } catch(e){}
+
+  if (game.peerAnswer !== null) reveal();
+  else showResult('⏳ في انتظار إجابة الطرف التاني...', 'info');
+}
+
+function showResult(text, cls) {
+  const el = $('game-result');
+  el.textContent = text;
+  el.className = 'game-result ' + (cls || '');
+}
+
+function reveal() {
+  if (game.revealed) return;
+  game.revealed = true;
+  const q = game.questions[game.currentIndex];
+  const correct = q.correct;
+  const myCorrect = game.myAnswer === correct;
+  const peerCorrect = game.peerAnswer === correct;
+  if (myCorrect) game.myScore++;
+  if (peerCorrect) game.peerScore++;
+
+  $('score-me').textContent = game.myScore;
+  $('score-them').textContent = game.peerScore;
+
+  const opts = $('game-options').querySelectorAll('.game-option');
+  opts.forEach((b, i) => {
+    b.disabled = true;
+    if (i === correct) b.classList.add('correct');
+    else if (i === game.myAnswer) b.classList.add('wrong');
+  });
+
+  let msg = '';
+  if (myCorrect && peerCorrect) msg = '✅ إجابتكم صحيحة!';
+  else if (myCorrect) msg = '✅ إجابتك صح — الطرف التاني غلط';
+  else if (peerCorrect) msg = '❌ إجابتك غلط — الطرف التاني صح';
+  else msg = '❌ الاتنين غلط';
+  showResult(msg, myCorrect ? 'correct' : 'wrong');
+
+  if (game.role === 'host') {
+    game.nextTimer = setTimeout(() => {
+      advanceQuestion();
+    }, REVEAL_DELAY_MS);
+  }
+}
+
+function advanceQuestion() {
+  if (!game.active) return;
+  const next = game.currentIndex + 1;
+  if (next >= game.questions.length) {
+    if (game.role === 'host') {
+      try { conn.send({ type: 'game-end' }); } catch(e){}
+      endGame();
+    }
+    return;
+  }
+  if (game.role === 'host') {
+    try { conn.send({ type: 'game-next', qIndex: next }); } catch(e){}
+  }
+  game.currentIndex = next;
+  renderQuestion();
+}
+
+function endGame() {
+  clearTimeout(game.nextTimer);
+  game.active = false;
+  $('game-progress').textContent = 'انتهت اللعبة';
+  const me = game.myScore, them = game.peerScore;
+  let msg = '';
+  if (me > them) msg = '🎉 أنت فزت! ' + me + ' - ' + them;
+  else if (them > me) msg = '😅 الطرف التاني فاز ' + them + ' - ' + me;
+  else msg = '🤝 تعادل! ' + me + ' - ' + them;
+  $('game-question').textContent = msg;
+  $('game-options').innerHTML = '';
+  $('game-result').textContent = '';
+  $('game-result').className = 'game-result';
+  $('game-footer').innerHTML = '<button class="btn btn-primary" id="game-done-btn" style="width:100%">تمام 👍</button>';
+  $('game-done-btn').onclick = closeGameOverlay;
+}
+
+function closeGameOverlay() {
+  clearInviteTimeout();
+  clearTimeout(game.nextTimer);
+  game.active = false;
+  game.role = null;
+  game.questions = [];
+  game.currentIndex = 0;
+  game.myScore = 0;
+  game.peerScore = 0;
+  game.myAnswer = null;
+  game.peerAnswer = null;
+  game.revealed = false;
+  $('game-overlay').classList.remove('show');
+}
+
+$('game-close-btn').onclick = () => {
+  if (game.active && conn && conn.open) {
+    try { conn.send({ type: 'game-quit' }); } catch(e){}
+  }
+  closeGameOverlay();
+};
+
+// ═══ Init ═══
+updateCounselorBanner();
+
+if (profile && profile.name) {
+  showConnect();
+} else {
+  showLogin();
+}
+
+window.addEventListener('beforeunload', () => {
+  clearTimeouts();
+  if (conn) { try { conn.close(); } catch(e){} }
+  if (peer) { try { peer.destroy(); } catch(e){} }
+  if (counselorConn) { try { counselorConn.close(); } catch(e){} }
+});
+</script>
+</body>
+</html>
